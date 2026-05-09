@@ -19,6 +19,7 @@ header { text-align:center; padding:2.5rem 1.5rem 1rem; position:relative; z-ind
 h1 { font-size:clamp(1.8rem,5vw,3rem); font-weight:900; background:linear-gradient(135deg,#fff,var(--accent),var(--accent2)); -webkit-background-clip:text; color:transparent; }
 .subtitle { color:var(--text2); font-size:.93rem; margin-top:.3rem; }
 
+/* LANDING */
 #landing { position:relative; z-index:10; display:flex; flex-direction:column; align-items:center; padding:1.5rem 1.5rem 5rem; gap:1.2rem; }
 .upload-card { background:var(--bg2); border:2px dashed rgba(255,255,255,.1); border-radius:20px; padding:3rem 2rem; width:100%; max-width:480px; text-align:center; cursor:pointer; transition:.25s; position:relative; display:flex; flex-direction:column; align-items:center; gap:.7rem; }
 .upload-card:hover { border-color:var(--accent); background:rgba(217,70,239,.04); }
@@ -44,6 +45,7 @@ h1 { font-size:clamp(1.8rem,5vw,3rem); font-weight:900; background:linear-gradie
 .btn-outline { background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.1); color:var(--text2); border-radius:10px; padding:.55rem .9rem; font-size:.84rem; cursor:pointer; transition:.2s; font-weight:600; }
 .btn-outline:hover { border-color:var(--accent); color:var(--accent); }
 
+/* GALLERY */
 #gallery { display:none; position:relative; z-index:10; padding:1rem 1.5rem 7rem; }
 .gallery-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.8rem; margin-bottom:1.5rem; max-width:1800px; margin-inline:auto; }
 .gallery-title-wrap { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
@@ -55,6 +57,7 @@ h1 { font-size:clamp(1.8rem,5vw,3rem); font-weight:900; background:linear-gradie
 
 .grid-wrapper { max-width:1800px; margin:0 auto; }
 
+/* 
   GRID: portrait cards, no forced aspect-ratio override.
   Each cell is a fixed pixel height. Cards fill full height.
   We set --cell-h via JS to keep 16:9 overall.
@@ -63,17 +66,22 @@ h1 { font-size:clamp(1.8rem,5vw,3rem); font-weight:900; background:linear-gradie
   display:grid;
   gap:6px;
   width:100%;
+  /* grid-template-columns set by JS */
+  /* grid-auto-rows set by JS */
 }
 
+/* CARD: full portrait, no aspect-ratio forcing */
 .char-card {
   position:relative;
   border-radius:10px;
   overflow:hidden;
   cursor:pointer;
   background:var(--bg2);
+  /* Height is controlled by grid-auto-rows */
   border:1px solid rgba(255,255,255,.05);
   transition:transform .35s cubic-bezier(.16,1,.3,1), box-shadow .35s, border-color .35s;
   animation:fadeUp .4s ease both;
+  /* Ensure card fills grid row fully */
   height:100%;
 }
 @keyframes fadeUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
@@ -85,6 +93,7 @@ h1 { font-size:clamp(1.8rem,5vw,3rem); font-weight:900; background:linear-gradie
   z-index:5;
 }
 
+/* Image fills full card, crops from top */
 .char-img {
   width:100%;
   height:100%;
@@ -110,6 +119,7 @@ h1 { font-size:clamp(1.8rem,5vw,3rem); font-weight:900; background:linear-gradie
 .ov-role { font-size:.56rem; font-weight:700; color:var(--text2); text-transform:uppercase; letter-spacing:.6px; margin-top:3px; transform:translateY(9px); opacity:0; transition:all .32s cubic-bezier(.16,1,.3,1) .12s; }
 .char-card:hover .ov-name, .char-card:hover .ov-from, .char-card:hover .ov-role { transform:translateY(0); opacity:1; }
 
+/* STATUS */
 #statusBar { position:fixed; bottom:22px; left:50%; transform:translateX(-50%); z-index:101; background:rgba(24,24,27,.97); border:1px solid var(--border); border-radius:14px; padding:.65rem 1.5rem; display:none; align-items:center; gap:10px; box-shadow:0 14px 45px rgba(0,0,0,.55); backdrop-filter:blur(12px); max-width:94vw; }
 .spinner { width:15px; height:15px; border:2.5px solid rgba(255,255,255,.1); border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; }
 @keyframes spin { to{transform:rotate(360deg)} }
@@ -117,12 +127,14 @@ h1 { font-size:clamp(1.8rem,5vw,3rem); font-weight:900; background:linear-gradie
 #stSub { font-size:.76rem; color:var(--accent); font-weight:700; }
 #stDet { font-size:.78rem; color:var(--text2); max-width:360px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
+/* LOG */
 #logWrap { position:fixed; bottom:72px; left:50%; transform:translateX(-50%); z-index:100; width:min(600px,94vw); max-height:165px; overflow-y:auto; background:rgba(24,24,27,.97); border:1px solid rgba(255,255,255,.08); border-radius:12px; padding:.7rem .9rem; display:none; }
 .log-hdr { font-size:.65rem; font-weight:800; color:var(--text2); text-transform:uppercase; letter-spacing:.8px; margin-bottom:.4rem; opacity:.65; }
 .log-row { font-size:.73rem; padding:2px 0; display:flex; align-items:flex-start; gap:6px; animation:fi .15s ease; }
 @keyframes fi { from{opacity:0} to{opacity:1} }
 .l-ok { color:var(--success); } .l-sk { color:#eab308; } .l-er { color:var(--error); } .l-w { color:var(--accent); }
 
+/* MODAL */
 #modal { position:fixed; inset:0; z-index:150; display:none; align-items:center; justify-content:center; padding:1rem; background:rgba(0,0,0,.83); backdrop-filter:blur(10px); }
 .mbox { background:var(--bg2); border:1px solid rgba(255,255,255,.08); border-radius:20px; max-width:800px; width:100%; max-height:90vh; overflow-y:auto; animation:popIn .35s cubic-bezier(.16,1,.3,1); scrollbar-width:thin; }
 @keyframes popIn { from{transform:scale(.93);opacity:0} to{transform:scale(1);opacity:1} }
@@ -148,6 +160,7 @@ h1 { font-size:clamp(1.8rem,5vw,3rem); font-weight:900; background:linear-gradie
 .va-lang { font-size:.63rem; color:var(--text2); }
 .load-row { display:flex; align-items:center; gap:8px; color:var(--text2); font-size:.85rem; }
 
+/* DL MODAL */
 #dlModal { position:fixed; inset:0; z-index:200; display:none; align-items:center; justify-content:center; padding:1rem; background:rgba(0,0,0,.87); backdrop-filter:blur(10px); }
 .dlbox { background:var(--bg2); border:1px solid rgba(255,255,255,.1); border-radius:18px; max-width:450px; width:100%; animation:popIn .28s ease; }
 .dlhead { padding:1.2rem 1.5rem; border-bottom:1px solid rgba(255,255,255,.06); display:flex; justify-content:space-between; align-items:center; }
@@ -165,6 +178,7 @@ h1 { font-size:clamp(1.8rem,5vw,3rem); font-weight:900; background:linear-gradie
 .dl-btns .btn { flex:1; }
 .dl-note { font-size:.68rem; color:#52525b; text-align:center; margin-top:.7rem; line-height:1.45; }
 
+/* TOAST */
 .toast { position:fixed; top:18px; right:18px; background:var(--bg2); border:1px solid var(--border); border-radius:12px; padding:.85rem 1.2rem; z-index:300; font-size:.86rem; font-weight:500; box-shadow:0 10px 35px rgba(0,0,0,.5); max-width:330px; animation:slideIn .28s ease, fadeOut .28s ease 2.7s forwards; }
 .toast.ok { border-color:rgba(34,197,94,.4); color:#86efac; }
 .toast.er { border-color:rgba(239,68,68,.4); color:#fca5a5; }
@@ -188,7 +202,7 @@ h1 { font-size:clamp(1.8rem,5vw,3rem); font-weight:900; background:linear-gradie
 
 <header>
   <h1>Character Collage</h1>
-  <p class="subtitle">Get collage of anime characters...</p>
+  <p class="subtitle">Import MAL list &rarr; portrait character wall &rarr; export</p>
 </header>
 
 <div id="landing">
@@ -205,9 +219,12 @@ h1 { font-size:clamp(1.8rem,5vw,3rem); font-weight:900; background:linear-gradie
     <div class="stat-pill"><span class="stat-num" id="stChars">0</span><span class="stat-lbl">Characters</span></div>
   </div>
 
+
   <div class="notice">
   Export your list through <a href="https://myanimelist.net/panel.php?go=export">HERE</a>
   </div>
+
+  <button class="btn" id="demoBtn">🎮 Load Demo</button>
 </div>
 
 <div id="gallery">
@@ -217,7 +234,7 @@ h1 { font-size:clamp(1.8rem,5vw,3rem); font-weight:900; background:linear-gradie
       <span class="badge" id="charBadge">0</span>
     </div>
     <div class="controls">
-      <input class="search-box" type="text" id="searchBox" placeholder="Filter..." />
+      <input class="search-box" type="text" id="searchBox" placeholder="🔍 Filter..." />
       <button class="btn" id="exportBtn" style="background:linear-gradient(135deg,#ec4899,#8b5cf6)">🖼 Export</button>
       <button class="btn-outline" id="backBtn">← Back</button>
     </div>
@@ -265,13 +282,17 @@ h1 { font-size:clamp(1.8rem,5vw,3rem); font-weight:900; background:linear-gradie
 </div>
 
 <script>
+// CONFIG
 var API           = 'https://api.jikan.moe/v4';
 var CHARS_PER_AN  = 2;
 var MIN_DELAY     = 420;
 var MAX_DELAY     = 25000;
 
+// Portrait cell dimensions for the exported collage
 var CELL_W = 100;
+var CELL_H = 150; // 2:3 portrait
 
+// STATE
 var allChars  = [];
 var jobQueue  = [];
 var seenIds   = {};
@@ -283,6 +304,7 @@ var totalAn   = 0;
 var doneAn    = 0;
 var curDelay  = MIN_DELAY;
 
+// Blank portrait SVGs encoded safely
 var BLANK_CARD = (function () {
   var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 150"><rect fill="#18181b" width="100" height="150"/><text fill="#3f3f46" x="50" y="80" text-anchor="middle" font-size="11" font-family="system-ui">?</text></svg>';
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -293,6 +315,7 @@ var BLANK_MODAL = (function () {
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }());
 
+// FETCH QUEUE — single concurrent, infinite 429 retry
 var fetchQueue  = [];
 var fetchActive = false;
 
@@ -324,6 +347,7 @@ function execFetch(item) {
         return r.json();
       })
       .then(function (data) {
+        if (data === null) return; // still retrying
         fetchActive = false;
         pumpFetch();
         item.resolve(data);
@@ -336,6 +360,7 @@ function execFetch(item) {
   }, curDelay + Math.floor(Math.random() * 80));
 }
 
+// LOG
 function showLog() { document.getElementById('logWrap').style.display = 'block'; }
 function hideLog() { document.getElementById('logWrap').style.display = 'none'; }
 
@@ -353,6 +378,7 @@ function addLog(text, type) {
   wrap.scrollTop = wrap.scrollHeight;
 }
 
+// STATUS
 function showStatus(main, sub, det) {
   document.getElementById('statusBar').style.display = 'flex';
   document.getElementById('stMain').textContent = main || '';
@@ -368,6 +394,7 @@ function refreshStatus() {
   showStatus('Fetching characters…', doneAn + '/' + totalAn, allChars.length + ' loaded');
 }
 
+// TOAST
 function toast(msg, type) {
   type = type || 'ok';
   var d = document.createElement('div');
@@ -377,6 +404,7 @@ function toast(msg, type) {
   setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 3300);
 }
 
+// ESCAPE
 function esc(s) {
   if (!s) return '';
   return String(s)
@@ -387,6 +415,7 @@ function esc(s) {
     .replace(/'/g,  '&#39;');
 }
 
+// FILE INPUT / DROP
 var dropZone  = document.getElementById('dropZone');
 var fileInput = document.getElementById('fileInput');
 
@@ -486,6 +515,7 @@ function showStats(list) {
   document.getElementById('statsRow').style.display = 'flex';
 }
 
+// DEMO
 document.getElementById('demoBtn').addEventListener('click', function () {
   showLog();
   addLog('Loading demo…');
@@ -517,6 +547,7 @@ document.getElementById('demoBtn').addEventListener('click', function () {
   });
 });
 
+// PROCESSING
 function startProcessing(animeList) {
   jobQueue  = animeList.slice();
   allChars  = [];
@@ -559,6 +590,7 @@ function processNext() {
   apiFetch(API + '/anime/' + anime.mal_id + '/characters')
     .then(function (data) {
       var chars = (data && data.data) ? data.data : [];
+      // Sort mains first
       chars.sort(function (a, b) {
         return ((a.role === 'Main') ? 0 : 1) - ((b.role === 'Main') ? 0 : 1);
       });
@@ -599,6 +631,7 @@ function processNext() {
     });
 }
 
+// GRID LAYOUT — portrait cards, ~16:9 total
 function calcGrid() {
   var g    = document.getElementById('grid');
   var wrap = document.getElementById('gridWrapper');
@@ -606,9 +639,23 @@ function calcGrid() {
   var N    = allChars.length;
   if (!N || !W) return;
 
+  // Cards are portrait: aspect = CELL_W / CELL_H (e.g. 100/150 = 2/3)
+  // Total grid aspect target = 16/9
+  // cellW = W / cols
+  // cellH = cellW * (CELL_H / CELL_W)
+  // rows  = ceil(N / cols)
+  // grid height = rows * cellH
+  // gridH / W = 9/16
+  // => rows * cellH / W = 9/16
+  // => ceil(N/cols) * (W/cols) * (CELL_H/CELL_W) / W = 9/16
+  // => N/cols^2 * (CELL_H/CELL_W) ≈ 9/16
+  // => cols^2 ≈ N * (CELL_H/CELL_W) * (16/9)
+  // => cols  ≈ sqrt(N * (CELL_H/CELL_W) * 16/9)
+  var ratio = CELL_H / CELL_W;                          // 1.5
   var cols  = Math.round(Math.sqrt(N * ratio * 16 / 9));
   cols = Math.max(8, Math.min(90, cols));
 
+  // Ensure cells aren't microscopic
   var cellW = W / cols;
   if (cellW < 60) cols = Math.floor(W / 60);
   if (cols < 1) cols = 1;
@@ -624,6 +671,7 @@ window.addEventListener('resize', function () {
   if (document.getElementById('gallery').style.display !== 'none') calcGrid();
 });
 
+// CARD RENDERING
 function appendNewCards() {
   var g   = document.getElementById('grid');
   var q   = document.getElementById('searchBox').value.toLowerCase().trim();
@@ -688,6 +736,7 @@ document.getElementById('backBtn').addEventListener('click', function () {
   fetchActive = false;
 });
 
+// CHARACTER MODAL
 document.getElementById('modalClose').addEventListener('click', closeModal);
 document.getElementById('modal').addEventListener('click', function (e) {
   if (e.target === document.getElementById('modal')) closeModal();
@@ -704,6 +753,7 @@ function openModal(ch) {
   hero.innerHTML = '';
   body.innerHTML = '';
 
+  // Portrait image
   var img = document.createElement('img');
   img.className = 'mcharimg';
   img.src = ch.img || BLANK_MODAL;
@@ -711,6 +761,7 @@ function openModal(ch) {
   img.onerror = function () { this.src = BLANK_MODAL; };
   hero.appendChild(img);
 
+  // Meta
   var meta = document.createElement('div');
   meta.className = 'mmeta';
 
@@ -732,6 +783,7 @@ function openModal(ch) {
   link.appendChild(aspan);
   meta.appendChild(link);
 
+  // Voice actors
   if (ch.vas && ch.vas.length) {
     var vaLabel = document.createElement('div');
     vaLabel.style.cssText = 'font-size:.68rem;color:var(--text2);font-weight:700;text-transform:uppercase;letter-spacing:.6px;margin-top:.65rem;margin-bottom:.35rem;';
@@ -761,6 +813,7 @@ function openModal(ch) {
 
   hero.appendChild(meta);
 
+  // Bio
   var sect = document.createElement('div'); sect.className = 'msect'; sect.textContent = 'Bio';
   var desc = document.createElement('div'); desc.className = 'mdesc';
   desc.innerHTML = '<div class="load-row"><div class="spinner"></div> Loading…</div>';
@@ -786,6 +839,7 @@ function openModal(ch) {
   }
 }
 
+// EXPORT / COLLAGE (Full portrait, 100×150)
 document.getElementById('exportBtn').addEventListener('click', openDL);
 document.getElementById('dlCloseBtn').addEventListener('click', closeDL);
 document.getElementById('dlModal').addEventListener('click', function (e) {
@@ -841,6 +895,7 @@ async function genCollage(fmt) {
   cvs.height = rows * CELL_H;
   var ctx = cvs.getContext('2d');
 
+  // White background
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, cvs.width, cvs.height);
 
@@ -854,6 +909,7 @@ async function genCollage(fmt) {
       var dy  = row * CELL_H;
 
       if (!ch.img) {
+        // Draw blank placeholder
         ctx.fillStyle = '#18181b';
         ctx.fillRect(dx, dy, CELL_W, CELL_H);
         fails++;
@@ -865,6 +921,9 @@ async function genCollage(fmt) {
       im.crossOrigin = 'anonymous';
 
       im.onload = function () {
+        // Source image is likely taller than wide (portrait) or could be square.
+        // Strategy: fill CELL_W×CELL_H by covering, anchored at TOP.
+        // Scale so that the image COVERS the cell, then crop from top.
         var srcW = im.naturalWidth  || im.width;
         var srcH = im.naturalHeight || im.height;
 
@@ -876,13 +935,17 @@ async function genCollage(fmt) {
           return;
         }
 
+        // Scale factor to cover cell
         var scaleW = CELL_W / srcW;
         var scaleH = CELL_H / srcH;
+        var scale  = Math.max(scaleW, scaleH); // cover
 
         var drawW = srcW * scale;
         var drawH = srcH * scale;
 
+        // Horizontal: center. Vertical: anchor top (0).
         var offsetX = (CELL_W - drawW) / 2;
+        var offsetY = 0; // top — keeps face visible
 
         ctx.save();
         ctx.beginPath();
@@ -895,6 +958,7 @@ async function genCollage(fmt) {
       };
 
       im.onerror = function () {
+        // Fallback: dark placeholder with initial
         ctx.fillStyle = '#18181b';
         ctx.fillRect(dx, dy, CELL_W, CELL_H);
         ctx.fillStyle = '#3f3f46';
@@ -928,6 +992,7 @@ async function genCollage(fmt) {
   else           toast('Collage saved — ' + vis.length + ' portraits!', 'ok');
 }
 
+// KEYBOARD
 document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape') { closeModal(); closeDL(); }
 });
