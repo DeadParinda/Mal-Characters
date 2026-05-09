@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAL Character Gallery</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg: #09090b; --bg2: #18181b; --bg3: #27272a;
+  --accent: #d946ef; --accent2: #8b5cf6; --accent3: #06b6d4;
+  --text: #f4f4f5; --text2: #a1a1aa; --border: rgba(217,70,239,0.25);
+  --glow: rgba(217,70,239,0.15); --success: #22c55e; --error: #ef4444;
+}
+body { background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; min-height: 100vh; overflow-x: hidden; }
+body::before { content:''; position:fixed; inset:0; background: radial-gradient(ellipse at 15% 20%, rgba(139,92,246,.08) 0%, transparent 50%), radial-gradient(ellipse at 85% 80%, rgba(217,70,239,.08) 0%, transparent 50%); pointer-events:none; z-index:0; }
+
+header { text-align:center; padding:2.5rem 1.5rem 1rem; position:relative; z-index:10; }
+h1 { font-size:clamp(1.8rem,5vw,3rem); font-weight:900; background:linear-gradient(135deg,#fff,var(--accent),var(--accent2)); -webkit-background-clip:text; color:transparent; }
+.subtitle { color:var(--text2); font-size:.93rem; margin-top:.3rem; }
+
+#landing { position:relative; z-index:10; display:flex; flex-direction:column; align-items:center; padding:1.5rem 1.5rem 5rem; gap:1.2rem; }
+.upload-card { background:var(--bg2); border:2px dashed rgba(255,255,255,.1); border-radius:20px; padding:3rem 2rem; width:100%; max-width:480px; text-align:center; cursor:pointer; transition:.25s; position:relative; display:flex; flex-direction:column; align-items:center; gap:.7rem; }
+.upload-card:hover { border-color:var(--accent); background:rgba(217,70,239,.04); }
+.upload-card.drag-over { border-color:var(--accent); background:rgba(217,70,239,.08); transform:scale(1.01); }
+.upload-icon { font-size:3rem; }
+.upload-card strong { font-size:1rem; }
+.upload-card p { color:var(--text2); font-size:.82rem; }
+#fileInput { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; }
+
+.stats-row { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; width:100%; max-width:480px; }
+.stat-pill { background:var(--bg2); border:1px solid rgba(255,255,255,.07); border-radius:14px; padding:.7rem 1.2rem; text-align:center; min-width:105px; transition:.2s; }
+.stat-pill:hover { border-color:var(--border); transform:translateY(-2px); }
+.stat-num { font-size:1.5rem; font-weight:900; color:var(--accent); display:block; }
+.stat-lbl { font-size:.65rem; color:var(--text2); text-transform:uppercase; letter-spacing:.5px; font-weight:700; margin-top:.2rem; }
+
+.notice { background:rgba(6,182,212,.06); border:1px solid rgba(6,182,212,.18); border-radius:14px; padding:.9rem 1.2rem; width:100%; max-width:480px; font-size:.8rem; color:var(--accent3); line-height:1.55; }
+.notice strong { color:#67e8f9; }
+.notice code { background:rgba(255,255,255,.1); padding:1px 5px; border-radius:4px; font-size:.78rem; }
+
+.btn { background:linear-gradient(135deg,var(--accent),var(--accent2)); border:none; border-radius:10px; padding:.6rem 1.2rem; color:#fff; font-size:.88rem; font-weight:700; cursor:pointer; transition:.2s; white-space:nowrap; }
+.btn:hover { transform:translateY(-1px); box-shadow:0 6px 20px var(--glow); }
+.btn:disabled { opacity:.45; cursor:not-allowed; transform:none; box-shadow:none; }
+.btn-outline { background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.1); color:var(--text2); border-radius:10px; padding:.55rem .9rem; font-size:.84rem; cursor:pointer; transition:.2s; font-weight:600; }
+.btn-outline:hover { border-color:var(--accent); color:var(--accent); }
+
+#gallery { display:none; position:relative; z-index:10; padding:1rem 1.5rem 7rem; }
+.gallery-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.8rem; margin-bottom:1.5rem; max-width:1800px; margin-inline:auto; }
+.gallery-title-wrap { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.gallery-title { font-size:1.15rem; font-weight:800; }
+.badge { background:linear-gradient(135deg,var(--accent),var(--accent2)); padding:3px 10px; border-radius:20px; font-size:.72rem; font-weight:700; }
+.controls { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.search-box { background:var(--bg2); border:1px solid rgba(255,255,255,.08); border-radius:10px; padding:.55rem .85rem; color:var(--text); font-size:.88rem; outline:none; width:200px; transition:.2s; }
+.search-box:focus { border-color:var(--accent); }
+
+.grid-wrapper { max-width:1800px; margin:0 auto; }
+
+  GRID: portrait cards, no forced aspect-ratio override.
+  Each cell is a fixed pixel height. Cards fill full height.
+  We set --cell-h via JS to keep 16:9 overall.
+*/
+.grid {
+  display:grid;
+  gap:6px;
+  width:100%;
+}
+
+.char-card {
+  position:relative;
+  border-radius:10px;
+  overflow:hidden;
+  cursor:pointer;
+  background:var(--bg2);
+  border:1px solid rgba(255,255,255,.05);
+  transition:transform .35s cubic-bezier(.16,1,.3,1), box-shadow .35s, border-color .35s;
+  animation:fadeUp .4s ease both;
+  height:100%;
+}
+@keyframes fadeUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+
+.char-card:hover {
+  transform:translateY(-6px) scale(1.04);
+  box-shadow:0 16px 36px rgba(0,0,0,.7), 0 0 22px var(--glow);
+  border-color:var(--border);
+  z-index:5;
+}
+
+.char-img {
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:top center;
+  display:block;
+  transition:transform .5s cubic-bezier(.16,1,.3,1), filter .4s;
+}
+.char-card:hover .char-img {
+  transform:scale(1.07);
+  filter:brightness(.28) blur(1px);
+}
+
+.card-overlay {
+  position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(to top, rgba(0,0,0,.97) 0%, rgba(0,0,0,.5) 45%, transparent 100%);
+  opacity:0; transition:opacity .38s;
+  display:flex; flex-direction:column; justify-content:flex-end; padding:.8rem .7rem;
+}
+.char-card:hover .card-overlay { opacity:1; }
+.ov-name { font-size:.82rem; font-weight:800; color:#fff; line-height:1.2; margin-bottom:3px; transform:translateY(9px); opacity:0; transition:all .32s cubic-bezier(.16,1,.3,1) .04s; word-break:break-word; }
+.ov-from { font-size:.67rem; font-weight:600; color:var(--accent); transform:translateY(9px); opacity:0; transition:all .32s cubic-bezier(.16,1,.3,1) .08s; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ov-role { font-size:.56rem; font-weight:700; color:var(--text2); text-transform:uppercase; letter-spacing:.6px; margin-top:3px; transform:translateY(9px); opacity:0; transition:all .32s cubic-bezier(.16,1,.3,1) .12s; }
+.char-card:hover .ov-name, .char-card:hover .ov-from, .char-card:hover .ov-role { transform:translateY(0); opacity:1; }
+
+#statusBar { position:fixed; bottom:22px; left:50%; transform:translateX(-50%); z-index:101; background:rgba(24,24,27,.97); border:1px solid var(--border); border-radius:14px; padding:.65rem 1.5rem; display:none; align-items:center; gap:10px; box-shadow:0 14px 45px rgba(0,0,0,.55); backdrop-filter:blur(12px); max-width:94vw; }
+.spinner { width:15px; height:15px; border:2.5px solid rgba(255,255,255,.1); border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; }
+@keyframes spin { to{transform:rotate(360deg)} }
+#stMain { font-size:.84rem; color:var(--text); }
+#stSub { font-size:.76rem; color:var(--accent); font-weight:700; }
+#stDet { font-size:.78rem; color:var(--text2); max-width:360px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+#logWrap { position:fixed; bottom:72px; left:50%; transform:translateX(-50%); z-index:100; width:min(600px,94vw); max-height:165px; overflow-y:auto; background:rgba(24,24,27,.97); border:1px solid rgba(255,255,255,.08); border-radius:12px; padding:.7rem .9rem; display:none; }
+.log-hdr { font-size:.65rem; font-weight:800; color:var(--text2); text-transform:uppercase; letter-spacing:.8px; margin-bottom:.4rem; opacity:.65; }
+.log-row { font-size:.73rem; padding:2px 0; display:flex; align-items:flex-start; gap:6px; animation:fi .15s ease; }
+@keyframes fi { from{opacity:0} to{opacity:1} }
+.l-ok { color:var(--success); } .l-sk { color:#eab308; } .l-er { color:var(--error); } .l-w { color:var(--accent); }
+
+#modal { position:fixed; inset:0; z-index:150; display:none; align-items:center; justify-content:center; padding:1rem; background:rgba(0,0,0,.83); backdrop-filter:blur(10px); }
+.mbox { background:var(--bg2); border:1px solid rgba(255,255,255,.08); border-radius:20px; max-width:800px; width:100%; max-height:90vh; overflow-y:auto; animation:popIn .35s cubic-bezier(.16,1,.3,1); scrollbar-width:thin; }
+@keyframes popIn { from{transform:scale(.93);opacity:0} to{transform:scale(1);opacity:1} }
+.mclose { position:sticky; top:0; float:right; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08); color:#fff; width:36px; height:36px; border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center; margin:1rem 1rem 0 0; z-index:10; transition:.2s; }
+.mclose:hover { background:var(--accent); border-color:var(--accent); }
+.mhero { display:flex; gap:1.5rem; padding:1.6rem; border-bottom:1px solid rgba(255,255,255,.05); flex-wrap:wrap; }
+.mcharimg { width:140px; height:196px; border-radius:14px; object-fit:cover; object-position:top; flex-shrink:0; border:2px solid var(--border); display:block; }
+.mmeta { flex:1; min-width:180px; }
+.mname { font-size:1.5rem; font-weight:900; margin-bottom:.2rem; line-height:1.2; }
+.mrole { font-size:.77rem; color:var(--accent); font-weight:700; text-transform:uppercase; letter-spacing:.9px; margin-bottom:.8rem; }
+.mlink { display:inline-flex; align-items:center; gap:8px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); padding:6px 12px 6px 6px; border-radius:10px; text-decoration:none; color:var(--text); transition:.2s; margin-bottom:.8rem; }
+.mlink:hover { background:rgba(217,70,239,.08); border-color:var(--accent); }
+.mlink img { width:28px; height:40px; border-radius:5px; object-fit:cover; object-position:top; }
+.mlink span { font-weight:700; font-size:.84rem; }
+.mbody { padding:1.6rem; }
+.msect { font-size:.72rem; font-weight:800; color:var(--accent); text-transform:uppercase; letter-spacing:1.3px; margin-bottom:.8rem; display:flex; align-items:center; gap:8px; }
+.msect::after { content:''; flex:1; height:1px; background:rgba(255,255,255,.06); }
+.mdesc { font-size:.9rem; color:var(--text2); line-height:1.8; white-space:pre-line; margin-bottom:1.5rem; }
+.va-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:8px; margin-bottom:1.5rem; }
+.va-card { display:flex; align-items:center; gap:8px; background:var(--bg); padding:8px; border-radius:10px; border:1px solid rgba(255,255,255,.04); }
+.va-card img { width:34px; height:34px; border-radius:50%; object-fit:cover; background:var(--bg3); flex-shrink:0; }
+.va-name { font-size:.76rem; font-weight:700; }
+.va-lang { font-size:.63rem; color:var(--text2); }
+.load-row { display:flex; align-items:center; gap:8px; color:var(--text2); font-size:.85rem; }
+
+#dlModal { position:fixed; inset:0; z-index:200; display:none; align-items:center; justify-content:center; padding:1rem; background:rgba(0,0,0,.87); backdrop-filter:blur(10px); }
+.dlbox { background:var(--bg2); border:1px solid rgba(255,255,255,.1); border-radius:18px; max-width:450px; width:100%; animation:popIn .28s ease; }
+.dlhead { padding:1.2rem 1.5rem; border-bottom:1px solid rgba(255,255,255,.06); display:flex; justify-content:space-between; align-items:center; }
+.dltit { font-size:1rem; font-weight:800; }
+.dlx { background:none; border:1px solid rgba(255,255,255,.1); color:var(--text2); width:30px; height:30px; border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:.2s; }
+.dlx:hover { background:rgba(239,68,68,.15); color:#fca5a5; border-color:rgba(239,68,68,.3); }
+.dlbody { padding:1.2rem 1.5rem; }
+.olbl { font-size:.7rem; font-weight:700; color:var(--text2); margin-bottom:.45rem; text-transform:uppercase; letter-spacing:.5px; }
+.cols-row { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:1rem; }
+.copt { background:var(--bg); border:1px solid rgba(255,255,255,.08); padding:6px 13px; border-radius:8px; cursor:pointer; font-size:.84rem; font-weight:600; transition:.2s; user-select:none; }
+.copt:hover { border-color:var(--accent); color:var(--accent); }
+.copt.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+.szinfo { background:var(--bg); border-radius:10px; padding:.8rem; font-size:.78rem; color:var(--text2); margin-bottom:1.1rem; line-height:1.55; }
+.dl-btns { display:flex; gap:8px; }
+.dl-btns .btn { flex:1; }
+.dl-note { font-size:.68rem; color:#52525b; text-align:center; margin-top:.7rem; line-height:1.45; }
+
+.toast { position:fixed; top:18px; right:18px; background:var(--bg2); border:1px solid var(--border); border-radius:12px; padding:.85rem 1.2rem; z-index:300; font-size:.86rem; font-weight:500; box-shadow:0 10px 35px rgba(0,0,0,.5); max-width:330px; animation:slideIn .28s ease, fadeOut .28s ease 2.7s forwards; }
+.toast.ok { border-color:rgba(34,197,94,.4); color:#86efac; }
+.toast.er { border-color:rgba(239,68,68,.4); color:#fca5a5; }
+.toast.wn { border-color:rgba(234,179,8,.4); color:#fde047; }
+@keyframes slideIn { from{transform:translateX(110%);opacity:0} to{transform:translateX(0);opacity:1} }
+@keyframes fadeOut { to{opacity:0;transform:translateY(-8px)} }
+
+#cvs { display:none; }
+
+@media(max-width:640px) {
+  .grid { gap:4px; }
+  .mhero { flex-direction:column; align-items:center; text-align:center; padding:1.3rem; }
+  .va-grid { grid-template-columns:1fr; }
+  .search-box { width:140px; }
+}
+::-webkit-scrollbar { width:5px; }
+::-webkit-scrollbar-thumb { background:rgba(217,70,239,.35); border-radius:3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Character Collage</h1>
+  <p class="subtitle">Get collage of anime characters...</p>
+</header>
+
+<div id="landing">
+  <div class="upload-card" id="dropZone">
+    <input type="file" id="fileInput" accept=".xml,.json" />
+    <div class="upload-icon">📂</div>
+    <strong>Drop your MAL export here</strong>
+    <p>XML or JSON &bull; click or drag &amp; drop</p>
+  </div>
+
+  <div class="stats-row" id="statsRow" style="display:none">
+    <div class="stat-pill"><span class="stat-num" id="stTotal">0</span><span class="stat-lbl">Anime</span></div>
+    <div class="stat-pill"><span class="stat-num" id="stUniq">0</span><span class="stat-lbl">Franchises</span></div>
+    <div class="stat-pill"><span class="stat-num" id="stChars">0</span><span class="stat-lbl">Characters</span></div>
+  </div>
+
+  <div class="notice">
+  Export your list through <a href="https://myanimelist.net/panel.php?go=export">HERE</a>
+  </div>
+</div>
+
+<div id="gallery">
+  <div class="gallery-header">
+    <div class="gallery-title-wrap">
+      <span class="gallery-title">Gallery</span>
+      <span class="badge" id="charBadge">0</span>
+    </div>
+    <div class="controls">
+      <input class="search-box" type="text" id="searchBox" placeholder="Filter..." />
+      <button class="btn" id="exportBtn" style="background:linear-gradient(135deg,#ec4899,#8b5cf6)">🖼 Export</button>
+      <button class="btn-outline" id="backBtn">← Back</button>
+    </div>
+  </div>
+  <div class="grid-wrapper" id="gridWrapper"><div class="grid" id="grid"></div></div>
+</div>
+
+<canvas id="cvs"></canvas>
+
+<div id="logWrap"><div class="log-hdr">Console</div><div id="logInner"></div></div>
+<div id="statusBar">
+  <div class="spinner"></div>
+  <span id="stMain"></span>
+  <span id="stSub"></span>
+  <span id="stDet"></span>
+</div>
+
+<div id="dlModal">
+  <div class="dlbox">
+    <div class="dlhead"><span class="dltit">Export Portrait Collage</span><button class="dlx" id="dlCloseBtn">✕</button></div>
+    <div class="dlbody">
+      <div class="olbl">Columns</div>
+      <div class="cols-row" id="colPicker">
+        <div class="copt on"  data-c="20">20</div>
+        <div class="copt" data-c="30">30</div>
+        <div class="copt" data-c="40">40</div>
+        <div class="copt" data-c="50">50</div>
+      </div>
+      <div class="szinfo" id="szinfo">–</div>
+      <div class="dl-btns">
+        <button class="btn" id="dlPNG">Download PNG</button>
+        <button class="btn" id="dlJPG" style="background:linear-gradient(135deg,#06b6d4,#0891b2)">JPEG</button>
+      </div>
+      <div class="dl-note">Each cell is 100&times;150 px portrait. Blank = CORS-blocked. May take 30–120 s for large lists.</div>
+    </div>
+  </div>
+</div>
+
+<div id="modal">
+  <div class="mbox">
+    <button class="mclose" id="modalClose">✕</button>
+    <div class="mhero" id="mhero"></div>
+    <div class="mbody" id="mbody"></div>
+  </div>
+</div>
+
+<script>
+var API           = 'https://api.jikan.moe/v4';
+var CHARS_PER_AN  = 2;
+var MIN_DELAY     = 420;
+var MAX_DELAY     = 25000;
+
+var CELL_W = 100;
+
+var allChars  = [];
+var jobQueue  = [];
+var seenIds   = {};
+var bioCache  = {};
+var selCols   = 20;
+var fetching  = false;
+var rendered  = 0;
+var totalAn   = 0;
+var doneAn    = 0;
+var curDelay  = MIN_DELAY;
+
+var BLANK_CARD = (function () {
+  var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 150"><rect fill="#18181b" width="100" height="150"/><text fill="#3f3f46" x="50" y="80" text-anchor="middle" font-size="11" font-family="system-ui">?</text></svg>';
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}());
+
+var BLANK_MODAL = (function () {
+  var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 196"><rect fill="#18181b" width="140" height="196"/></svg>';
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}());
+
+var fetchQueue  = [];
+var fetchActive = false;
+
+function apiFetch(url) {
+  return new Promise(function (resolve, reject) {
+    fetchQueue.push({ url: url, resolve: resolve, reject: reject });
+    pumpFetch();
+  });
+}
+
+function pumpFetch() {
+  if (fetchActive || fetchQueue.length === 0) return;
+  fetchActive = true;
+  execFetch(fetchQueue.shift());
+}
+
+function execFetch(item) {
+  setTimeout(function () {
+    fetch(item.url)
+      .then(function (r) {
+        if (r.status === 429) {
+          curDelay = Math.min(MAX_DELAY, curDelay * 2.5);
+          addLog('Rate limited — waiting ' + Math.round(curDelay / 1000) + 's', 'w');
+          setTimeout(function () { execFetch(item); }, curDelay);
+          return null;
+        }
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        curDelay = Math.max(MIN_DELAY, curDelay * 0.88);
+        return r.json();
+      })
+      .then(function (data) {
+        fetchActive = false;
+        pumpFetch();
+        item.resolve(data);
+      })
+      .catch(function (e) {
+        fetchActive = false;
+        pumpFetch();
+        item.reject(e);
+      });
+  }, curDelay + Math.floor(Math.random() * 80));
+}
+
+function showLog() { document.getElementById('logWrap').style.display = 'block'; }
+function hideLog() { document.getElementById('logWrap').style.display = 'none'; }
+
+function addLog(text, type) {
+  type = type || 'ok';
+  var icons   = { ok: '✅', sk: '⏭', er: '❌', w: '⏳' };
+  var classes = { ok: 'l-ok', sk: 'l-sk', er: 'l-er', w: 'l-w' };
+  var c = document.getElementById('logInner');
+  if (!c) return;
+  var row = document.createElement('div');
+  row.className = 'log-row ' + (classes[type] || 'l-ok');
+  row.textContent = (icons[type] || '•') + ' ' + text;
+  c.appendChild(row);
+  var wrap = document.getElementById('logWrap');
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+function showStatus(main, sub, det) {
+  document.getElementById('statusBar').style.display = 'flex';
+  document.getElementById('stMain').textContent = main || '';
+  document.getElementById('stSub').textContent  = sub  || '';
+  document.getElementById('stDet').textContent  = det  || '';
+}
+function hideStatus() {
+  document.getElementById('statusBar').style.display = 'none';
+  hideLog();
+}
+function refreshStatus() {
+  if (!fetching) return;
+  showStatus('Fetching characters…', doneAn + '/' + totalAn, allChars.length + ' loaded');
+}
+
+function toast(msg, type) {
+  type = type || 'ok';
+  var d = document.createElement('div');
+  d.className = 'toast ' + type;
+  d.textContent = msg;
+  document.body.appendChild(d);
+  setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 3300);
+}
+
+function esc(s) {
+  if (!s) return '';
+  return String(s)
+    .replace(/&/g,  '&amp;')
+    .replace(/</g,  '&lt;')
+    .replace(/>/g,  '&gt;')
+    .replace(/"/g,  '&#34;')
+    .replace(/'/g,  '&#39;');
+}
+
+var dropZone  = document.getElementById('dropZone');
+var fileInput = document.getElementById('fileInput');
+
+fileInput.addEventListener('change', function (e) {
+  if (e.target.files[0]) readFile(e.target.files[0]);
+});
+dropZone.addEventListener('dragover', function (e) {
+  e.preventDefault();
+  dropZone.classList.add('drag-over');
+});
+dropZone.addEventListener('dragleave', function () {
+  dropZone.classList.remove('drag-over');
+});
+dropZone.addEventListener('drop', function (e) {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  if (e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]);
+});
+
+function readFile(f) {
+  showLog();
+  addLog('Reading ' + f.name);
+  var reader = new FileReader();
+  reader.onload = function (e) {
+    try {
+      var list;
+      if (f.name.toLowerCase().indexOf('.json') !== -1) {
+        list = parseJSON(JSON.parse(e.target.result));
+      } else {
+        list = parseXML(e.target.result);
+      }
+      if (!list || list.length === 0) throw new Error('No completed anime found');
+      showStats(list);
+      list.sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
+      startProcessing(list);
+    } catch (err) {
+      hideStatus();
+      addLog(String(err.message), 'er');
+      toast('Parse failed: ' + err.message, 'er');
+    }
+  };
+  reader.readAsText(f);
+}
+
+function parseXML(text) {
+  var doc   = new DOMParser().parseFromString(text, 'text/xml');
+  var nodes = doc.querySelectorAll('anime');
+  var out   = [];
+  for (var i = 0; i < nodes.length; i++) {
+    var n = nodes[i];
+    var st = (n.querySelector('my_status') || {}).textContent || '';
+    if (st !== 'Completed' && st !== '2') continue;
+    var id = parseInt((n.querySelector('series_animedb_id') || {}).textContent);
+    if (!id) continue;
+    out.push({
+      mal_id : id,
+      title  : (n.querySelector('series_title') || {}).textContent || 'Unknown',
+      image  : (n.querySelector('series_image')  || {}).textContent || '',
+      score  : parseInt((n.querySelector('my_score') || {}).textContent) || 0
+    });
+  }
+  return out;
+}
+
+function parseJSON(data) {
+  var arr = Array.isArray(data) ? data : (data.anime || data.data || []);
+  var out = [];
+  for (var i = 0; i < arr.length; i++) {
+    var a  = arr[i];
+    var ls = a.list_status || {};
+    var st = String(a.status || a.watch_status || a.my_status || ls.status || '').toLowerCase();
+    if (st !== 'completed' && st !== '2') continue;
+    var id = parseInt(a.mal_id || a.series_animedb_id);
+    if (!id) continue;
+    out.push({
+      mal_id : id,
+      title  : a.title || a.series_title || 'Unknown',
+      image  : a.image || '',
+      score  : parseInt(a.score || a.my_score) || 0
+    });
+  }
+  return out;
+}
+
+function normTitle(t) {
+  if (!t) return '';
+  return t
+    .replace(/season\s*\d+|cour\s*\d+|part\s*\d+|\d+(?:st|nd|rd|th)\s*season|\bova\b|\bspecial\b|\bmovie\b|[:(].*/gi, '')
+    .toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+function showStats(list) {
+  var fr = {};
+  list.forEach(function (a) { fr[normTitle(a.title)] = 1; });
+  document.getElementById('stTotal').textContent = list.length;
+  document.getElementById('stUniq').textContent  = Object.keys(fr).length;
+  document.getElementById('statsRow').style.display = 'flex';
+}
+
+document.getElementById('demoBtn').addEventListener('click', function () {
+  showLog();
+  addLog('Loading demo…');
+  var ids = [5114, 1535, 9253, 11061, 38000, 1, 20, 21, 269, 199, 30276, 15417, 40748];
+  var list = [];
+  var pending = ids.length;
+  showStatus('Loading demo…', '', '');
+
+  ids.forEach(function (id) {
+    apiFetch(API + '/anime/' + id)
+      .then(function (d) {
+        if (d && d.data) {
+          var img = '';
+          if (d.data.images && d.data.images.jpg) img = d.data.images.jpg.large_image_url || d.data.images.jpg.image_url || '';
+          list.push({ mal_id: id, title: d.data.title || 'Unknown', image: img, score: 9 });
+          addLog('Got: ' + d.data.title);
+        }
+      })
+      .catch(function (e) { addLog('Fail id=' + id + ' ' + e.message, 'er'); })
+      .then(function () {
+        pending--;
+        if (pending === 0) {
+          if (list.length === 0) { toast('Demo failed — is server running on http://?', 'er'); hideStatus(); return; }
+          showStats(list);
+          list.sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
+          startProcessing(list);
+        }
+      });
+  });
+});
+
+function startProcessing(animeList) {
+  jobQueue  = animeList.slice();
+  allChars  = [];
+  seenIds   = {};
+  fetching  = true;
+  rendered  = 0;
+  doneAn    = 0;
+  totalAn   = animeList.length;
+  curDelay  = MIN_DELAY;
+  fetchQueue = [];
+  fetchActive = false;
+
+  document.getElementById('landing').style.display = 'none';
+  document.getElementById('gallery').style.display = 'block';
+  document.getElementById('grid').innerHTML = '';
+  document.getElementById('charBadge').textContent = '0';
+
+  showLog();
+  showStatus('Starting…', '', '');
+  processNext();
+}
+
+function processNext() {
+  if (jobQueue.length === 0) {
+    fetching = false;
+    var msg = 'Done! ' + allChars.length + ' chars from ' + doneAn + ' anime';
+    addLog(msg);
+    showStatus(msg, '', '');
+    setTimeout(hideStatus, 3500);
+    toast(allChars.length + ' characters loaded!', 'ok');
+    calcGrid();
+    return;
+  }
+
+  var anime = jobQueue.shift();
+  doneAn++;
+  refreshStatus();
+  addLog('Fetching: ' + anime.title);
+
+  apiFetch(API + '/anime/' + anime.mal_id + '/characters')
+    .then(function (data) {
+      var chars = (data && data.data) ? data.data : [];
+      chars.sort(function (a, b) {
+        return ((a.role === 'Main') ? 0 : 1) - ((b.role === 'Main') ? 0 : 1);
+      });
+      var added = 0;
+      for (var i = 0; i < chars.length && added < CHARS_PER_AN; i++) {
+        var c = chars[i];
+        if (!c.character || !c.character.mal_id) continue;
+        var cid = c.character.mal_id;
+        if (seenIds[cid]) continue;
+        seenIds[cid] = true;
+
+        var img = '';
+        if (c.character.images && c.character.images.jpg) {
+          img = c.character.images.jpg.image_url || '';
+        }
+
+        allChars.push({
+          cid        : cid,
+          name       : c.character.name || 'Unknown',
+          img        : img,
+          role       : c.role || '',
+          animeTitle : anime.title,
+          animeImg   : anime.image || '',
+          animeId    : anime.mal_id,
+          vas        : (c.voice_actors || []).slice(0, 3)
+        });
+        added++;
+      }
+      if (added > 0) addLog(anime.title + ': +' + added, 'ok');
+      else           addLog(anime.title + ': no new chars', 'sk');
+    })
+    .catch(function (e) {
+      addLog(anime.title + ': failed — ' + e.message, 'er');
+    })
+    .then(function () {
+      appendNewCards();
+      processNext();
+    });
+}
+
+function calcGrid() {
+  var g    = document.getElementById('grid');
+  var wrap = document.getElementById('gridWrapper');
+  var W    = wrap.offsetWidth || (window.innerWidth - 48);
+  var N    = allChars.length;
+  if (!N || !W) return;
+
+  var cols  = Math.round(Math.sqrt(N * ratio * 16 / 9));
+  cols = Math.max(8, Math.min(90, cols));
+
+  var cellW = W / cols;
+  if (cellW < 60) cols = Math.floor(W / 60);
+  if (cols < 1) cols = 1;
+
+  cellW = W / cols;
+  var cellH = Math.round(cellW * ratio);
+
+  g.style.gridTemplateColumns = 'repeat(' + cols + ', 1fr)';
+  g.style.gridAutoRows = cellH + 'px';
+}
+
+window.addEventListener('resize', function () {
+  if (document.getElementById('gallery').style.display !== 'none') calcGrid();
+});
+
+function appendNewCards() {
+  var g   = document.getElementById('grid');
+  var q   = document.getElementById('searchBox').value.toLowerCase().trim();
+  var fr  = document.createDocumentFragment();
+  var cnt = 0;
+
+  for (var i = rendered; i < allChars.length; i++) {
+    var c = allChars[i];
+    if (q && c.name.toLowerCase().indexOf(q) === -1 && c.animeTitle.toLowerCase().indexOf(q) === -1) continue;
+
+    var card = document.createElement('div');
+    card.className = 'char-card';
+    card.style.animationDelay = (cnt * 0.02) + 's';
+
+    var img = document.createElement('img');
+    img.className = 'char-img';
+    img.src = c.img || BLANK_CARD;
+    img.alt = c.name;
+    img.loading = 'lazy';
+    img.onerror = function () { this.src = BLANK_CARD; };
+
+    var ovl  = document.createElement('div');
+    ovl.className = 'card-overlay';
+
+    var dn = document.createElement('div'); dn.className = 'ov-name'; dn.textContent = c.name;
+    var df = document.createElement('div'); df.className = 'ov-from'; df.textContent = '\uD83D\uDCFA ' + c.animeTitle;
+    var dr = document.createElement('div'); dr.className = 'ov-role'; dr.textContent = c.role;
+
+    ovl.appendChild(dn); ovl.appendChild(df); ovl.appendChild(dr);
+    card.appendChild(img); card.appendChild(ovl);
+
+    (function (char) {
+      card.addEventListener('click', function () { openModal(char); });
+    }(c));
+
+    fr.appendChild(card);
+    cnt++;
+  }
+
+  g.appendChild(fr);
+  rendered = allChars.length;
+  document.getElementById('charBadge').textContent = allChars.length;
+  document.getElementById('stChars').textContent   = allChars.length;
+  calcGrid();
+}
+
+function filterCards() {
+  rendered = 0;
+  document.getElementById('grid').innerHTML = '';
+  appendNewCards();
+}
+
+document.getElementById('searchBox').addEventListener('input', filterCards);
+
+document.getElementById('backBtn').addEventListener('click', function () {
+  document.getElementById('gallery').style.display = 'none';
+  document.getElementById('landing').style.display = 'flex';
+  hideStatus();
+  fetching    = false;
+  jobQueue    = [];
+  fetchQueue  = [];
+  fetchActive = false;
+});
+
+document.getElementById('modalClose').addEventListener('click', closeModal);
+document.getElementById('modal').addEventListener('click', function (e) {
+  if (e.target === document.getElementById('modal')) closeModal();
+});
+
+function closeModal() {
+  document.getElementById('modal').style.display = 'none';
+  document.body.style.overflow = '';
+}
+
+function openModal(ch) {
+  var hero = document.getElementById('mhero');
+  var body = document.getElementById('mbody');
+  hero.innerHTML = '';
+  body.innerHTML = '';
+
+  var img = document.createElement('img');
+  img.className = 'mcharimg';
+  img.src = ch.img || BLANK_MODAL;
+  img.alt = ch.name;
+  img.onerror = function () { this.src = BLANK_MODAL; };
+  hero.appendChild(img);
+
+  var meta = document.createElement('div');
+  meta.className = 'mmeta';
+
+  var nameEl = document.createElement('div'); nameEl.className = 'mname'; nameEl.textContent = ch.name;
+  var roleEl = document.createElement('div'); roleEl.className = 'mrole'; roleEl.textContent = ch.role + ' Character';
+  meta.appendChild(nameEl);
+  meta.appendChild(roleEl);
+
+  var link = document.createElement('a');
+  link.className = 'mlink';
+  link.href = 'https://myanimelist.net/anime/' + ch.animeId;
+  link.target = '_blank';
+  var aimg = document.createElement('img');
+  aimg.src = ch.animeImg || '';
+  aimg.onerror = function () { this.style.display = 'none'; };
+  var aspan = document.createElement('span');
+  aspan.textContent = ch.animeTitle;
+  link.appendChild(aimg);
+  link.appendChild(aspan);
+  meta.appendChild(link);
+
+  if (ch.vas && ch.vas.length) {
+    var vaLabel = document.createElement('div');
+    vaLabel.style.cssText = 'font-size:.68rem;color:var(--text2);font-weight:700;text-transform:uppercase;letter-spacing:.6px;margin-top:.65rem;margin-bottom:.35rem;';
+    vaLabel.textContent = 'Voice Actors';
+    meta.appendChild(vaLabel);
+
+    var vaRow = document.createElement('div');
+    vaRow.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;';
+
+    ch.vas.forEach(function (v) {
+      if (!v.person) return;
+      var vc = document.createElement('div');
+      vc.style.cssText = 'display:flex;align-items:center;gap:5px;background:var(--bg);padding:4px 9px 4px 4px;border-radius:20px;border:1px solid rgba(255,255,255,.05);';
+      var vi = document.createElement('img');
+      vi.style.cssText = 'width:24px;height:24px;border-radius:50%;object-fit:cover;flex-shrink:0;';
+      vi.src = (v.person.images && v.person.images.jpg && v.person.images.jpg.image_url) || '';
+      vi.onerror = function () { this.style.display = 'none'; };
+      var vt  = document.createElement('div');
+      var vn  = document.createElement('div'); vn.className = 'va-name'; vn.textContent = v.person.name || '';
+      var vl  = document.createElement('div'); vl.className = 'va-lang'; vl.textContent = v.language || '';
+      vt.appendChild(vn); vt.appendChild(vl);
+      vc.appendChild(vi); vc.appendChild(vt);
+      vaRow.appendChild(vc);
+    });
+    meta.appendChild(vaRow);
+  }
+
+  hero.appendChild(meta);
+
+  var sect = document.createElement('div'); sect.className = 'msect'; sect.textContent = 'Bio';
+  var desc = document.createElement('div'); desc.className = 'mdesc';
+  desc.innerHTML = '<div class="load-row"><div class="spinner"></div> Loading…</div>';
+  body.appendChild(sect);
+  body.appendChild(desc);
+
+  document.getElementById('modal').style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+
+  if (bioCache[ch.cid] !== undefined) {
+    desc.textContent = bioCache[ch.cid] || 'No description available.';
+  } else {
+    apiFetch(API + '/characters/' + ch.cid)
+      .then(function (d) {
+        var about = (d && d.data && d.data.about) ? d.data.about : 'No description available.';
+        bioCache[ch.cid] = about;
+        if (document.getElementById('modal').style.display === 'flex') desc.textContent = about;
+      })
+      .catch(function () {
+        bioCache[ch.cid] = '';
+        desc.textContent = 'Failed to load description.';
+      });
+  }
+}
+
+document.getElementById('exportBtn').addEventListener('click', openDL);
+document.getElementById('dlCloseBtn').addEventListener('click', closeDL);
+document.getElementById('dlModal').addEventListener('click', function (e) {
+  if (e.target === document.getElementById('dlModal')) closeDL();
+});
+document.getElementById('dlPNG').addEventListener('click', function () { genCollage('png'); });
+document.getElementById('dlJPG').addEventListener('click', function () { genCollage('jpeg'); });
+
+document.querySelectorAll('#colPicker .copt').forEach(function (el) {
+  el.addEventListener('click', function () {
+    document.querySelectorAll('#colPicker .copt').forEach(function (x) { x.classList.remove('on'); });
+    el.classList.add('on');
+    selCols = parseInt(el.getAttribute('data-c'));
+    updateSzInfo();
+  });
+});
+
+function openDL() {
+  if (!allChars.length) { toast('No characters loaded', 'er'); return; }
+  document.getElementById('dlModal').style.display = 'flex';
+  updateSzInfo();
+}
+function closeDL() { document.getElementById('dlModal').style.display = 'none'; }
+
+function getVisible() {
+  var q = document.getElementById('searchBox').value.toLowerCase().trim();
+  if (!q) return allChars.slice();
+  return allChars.filter(function (c) {
+    return c.name.toLowerCase().indexOf(q) !== -1 || c.animeTitle.toLowerCase().indexOf(q) !== -1;
+  });
+}
+
+function updateSzInfo() {
+  var vis  = getVisible();
+  var cols = selCols;
+  var rows = Math.ceil(vis.length / cols);
+  document.getElementById('szinfo').innerHTML =
+    '<b>' + cols + '</b> cols &times; <b>' + rows + '</b> rows &nbsp;|&nbsp; <b>' + vis.length + '</b> chars<br>' +
+    'Output: <b>' + (cols * CELL_W) + ' &times; ' + (rows * CELL_H) + '</b> px &nbsp;(portrait ' + CELL_W + '&times;' + CELL_H + ')';
+}
+
+async function genCollage(fmt) {
+  closeDL();
+  var vis = getVisible();
+  if (!vis.length) { toast('Nothing to export', 'er'); return; }
+
+  var cols = selCols;
+  var rows = Math.ceil(vis.length / cols);
+  showStatus('Rendering ' + vis.length + ' portraits…', cols + ' cols × ' + rows + ' rows', '');
+
+  var cvs = document.getElementById('cvs');
+  cvs.width  = cols * CELL_W;
+  cvs.height = rows * CELL_H;
+  var ctx = cvs.getContext('2d');
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, cvs.width, cvs.height);
+
+  var fails = 0;
+
+  var promises = vis.map(function (ch, i) {
+    return new Promise(function (resolve) {
+      var col = i % cols;
+      var row = Math.floor(i / cols);
+      var dx  = col * CELL_W;
+      var dy  = row * CELL_H;
+
+      if (!ch.img) {
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(dx, dy, CELL_W, CELL_H);
+        fails++;
+        resolve();
+        return;
+      }
+
+      var im = new Image();
+      im.crossOrigin = 'anonymous';
+
+      im.onload = function () {
+        var srcW = im.naturalWidth  || im.width;
+        var srcH = im.naturalHeight || im.height;
+
+        if (srcW === 0 || srcH === 0) {
+          ctx.fillStyle = '#18181b';
+          ctx.fillRect(dx, dy, CELL_W, CELL_H);
+          fails++;
+          resolve();
+          return;
+        }
+
+        var scaleW = CELL_W / srcW;
+        var scaleH = CELL_H / srcH;
+
+        var drawW = srcW * scale;
+        var drawH = srcH * scale;
+
+        var offsetX = (CELL_W - drawW) / 2;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(dx, dy, CELL_W, CELL_H);
+        ctx.clip();
+        ctx.drawImage(im, dx + offsetX, dy + offsetY, drawW, drawH);
+        ctx.restore();
+
+        resolve();
+      };
+
+      im.onerror = function () {
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(dx, dy, CELL_W, CELL_H);
+        ctx.fillStyle = '#3f3f46';
+        ctx.font = '11px system-ui';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText((ch.name || '?')[0], dx + CELL_W / 2, dy + CELL_H / 2);
+        fails++;
+        resolve();
+      };
+
+      im.src = ch.img;
+    });
+  });
+
+  await Promise.all(promises);
+
+  var mime = fmt === 'jpeg' ? 'image/jpeg' : 'image/png';
+  var q    = fmt === 'jpeg' ? 0.93 : undefined;
+  var url  = cvs.toDataURL(mime, q);
+
+  var a = document.createElement('a');
+  a.download = 'mal_chars_' + vis.length + '_portrait.' + (fmt === 'jpeg' ? 'jpg' : 'png');
+  a.href = url;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+
+  hideStatus();
+  if (fails > 0) toast('Saved! ' + fails + ' blanks (CORS)', 'wn');
+  else           toast('Collage saved — ' + vis.length + ' portraits!', 'ok');
+}
+
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') { closeModal(); closeDL(); }
+});
+</script>
+</body>
+</html>
